@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Auto Insurance Loss Cost Calculator</title>
+<style>
+  :root {
+    color-scheme: light;
+    --surface: #ffffff; --panel: #f6f7f9; --border: #e3e5e8;
+    --text: #191919; --muted: #666666;
+    --accent: #257de0; --up: #e8590c; --down: #257de0;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      color-scheme: dark;
+      --surface: #141414; --panel: #1e1e1e; --border: #2e2e2e;
+      --text: #efefef; --muted: #9c9c9c;
+      --accent: #338ced; --up: #f08c4a; --down: #338ced;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--surface); color: var(--text);
+         font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  main { max-width: 1040px; margin: 0 auto; padding: 32px 20px 48px; }
+  h1 { font-size: 26px; margin: 0 0 6px; letter-spacing: -0.01em; }
+  .lede { color: var(--muted); margin: 0 0 28px; max-width: 760px; }
+  .grid { display: grid; grid-template-columns: 340px 1fr; gap: 24px; align-items: start; }
+  @media (max-width: 820px) { .grid { grid-template-columns: 1fr; } }
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 20px; }
+  .card h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin: 0 0 14px; }
+  label { display: block; font-size: 13px; color: var(--muted); margin: 12px 0 4px; }
+  label:first-of-type { margin-top: 0; }
+  .row { display: flex; gap: 10px; align-items: center; }
+  input[type=range] { flex: 1; accent-color: var(--accent); }
+  .val { min-width: 44px; text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+  select, input[type=number] { width: 100%; padding: 7px 9px; border-radius: 8px; border: 1px solid var(--border);
+         background: var(--surface); color: var(--text); font: inherit; }
+  .hint { font-size: 12px; color: var(--muted); margin-top: 3px; }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 20px; }
+  @media (max-width: 560px) { .stats { grid-template-columns: 1fr; } }
+  .stat { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
+  .stat .k { font-size: 12px; color: var(--muted); }
+  .stat .v { font-size: 28px; font-weight: 700; font-variant-numeric: tabular-nums; margin-top: 2px; }
+  .stat .c { font-size: 12px; color: var(--muted); }
+  .stat.hero { border-color: var(--accent); }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  th { text-align: left; font-size: 12px; color: var(--muted); font-weight: 500; padding: 6px 4px; border-bottom: 1px solid var(--border); }
+  td { padding: 7px 4px; border-bottom: 1px solid var(--border); font-size: 14px; }
+  td.num { text-align: right; width: 64px; }
+  td.bar { width: 42%; }
+  .track { position: relative; height: 12px; }
+  .mid { position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1px; background: var(--muted); }
+  .fill { position: absolute; top: 0; height: 12px; border-radius: 4px; }
+  .note { font-size: 13px; color: var(--muted); margin-top: 18px; }
+  a { color: var(--accent); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Auto insurance loss cost calculator</h1>
+  <p class="lede">Expected yearly claim cost for a single driver, priced by the two GLMs trained in
+    <a href="https://github.com/sahilp-05/auto-insurance-pricing">auto-insurance-pricing</a> on 678,000 real French
+    auto policies. Frequency (claims per year) times severity (cost per claim) gives the loss cost an insurer
+    would build a premium on.</p>
+
+  <div class="grid">
+    <form class="card" id="form" onsubmit="return false">
+      <h2>Driver and vehicle</h2>
+      <label for="DrivAge">Driver age</label>
+      <div class="row"><input type="range" id="DrivAge" min="18" max="90" value="35"><span class="val" id="DrivAgeV"></span></div>
+      <label for="BonusMalus">Bonus malus level</label>
+      <div class="row"><input type="range" id="BonusMalus" min="50" max="150" value="50"><span class="val" id="BonusMalusV"></span></div>
+      <div class="hint">French claims history score: 50 is the best record, 100 is a new driver, higher means recent at fault claims.</div>
+      <label for="VehAge">Vehicle age (years)</label>
+      <div class="row"><input type="range" id="VehAge" min="0" max="25" value="5"><span class="val" id="VehAgeV"></span></div>
+      <label for="VehPower">Vehicle power class</label>
+      <div class="row"><input type="range" id="VehPower" min="4" max="15" value="6"><span class="val" id="VehPowerV"></span></div>
+      <label for="VehGas">Fuel</label>
+      <select id="VehGas"><option>Regular</option><option>Diesel</option></select>
+      <label for="VehBrand">Vehicle brand (anonymized code)</label>
+      <select id="VehBrand"></select>
+      <label for="Region">Region</label>
+      <select id="Region"></select>
+      <label for="Density">Population density of the town (people per km²)</label>
+      <input type="number" id="Density" min="1" max="30000" value="500">
+      <label for="Area">Area type</label>
+      <select id="Area">
+        <option value="A">A, most rural</option><option value="B">B</option><option value="C" selected>C</option>
+        <option value="D">D</option><option value="E">E</option><option value="F">F, most urban</option>
+      </select>
+    </form>
+
+    <section>
+      <div class="stats">
+        <div class="stat"><div class="k">Expected claims per year</div><div class="v" id="freq">–</div><div class="c" id="freqC"></div></div>
+        <div class="stat"><div class="k">Expected cost per claim</div><div class="v" id="sev">–</div><div class="c" id="sevC"></div></div>
+        <div class="stat hero"><div class="k">Expected yearly loss cost</div><div class="v" id="lc">–</div><div class="c" id="lcC"></div></div>
+      </div>
+      <div class="card">
+        <h2>What moves this driver's price</h2>
+        <table>
+          <thead><tr><th>Factor</th><th>Band</th><th>Cheaper ← → pricier</th><th style="text-align:right">Multiplier</th></tr></thead>
+          <tbody id="factors"></tbody>
+        </table>
+        <p class="note">Each multiplier compares this driver's band to the most common band for that factor (for density, to a typical town), combining
+          its effect on how often claims happen and how much they cost. Loss cost only: a real premium also adds
+          expenses, profit and taxes. Built for learning, not a quote.</p>
+      </div>
+    </section>
+  </div>
+</main>
+
+<script>
+const BANDS = {
+  DriverAge: [[20, "18-20"], [25, "21-25"], [30, "26-30"], [40, "31-40"], [50, "41-50"], [60, "51-60"], [70, "61-70"], [Infinity, "71+"]],
+  VehicleAge: [[0, "0"], [2, "1-2"], [5, "3-5"], [10, "6-10"], [15, "11-15"], [Infinity, "16+"]],
+  BonusMalus: [[50, "50"], [60, "51-60"], [75, "61-75"], [90, "76-90"], [100, "91-100"], [120, "101-120"], [Infinity, "121+"]],
+};
+const LABELS = { DriverAge: "Driver age", BonusMalus: "Bonus malus", VehicleAge: "Vehicle age",
+  VehiclePower: "Vehicle power", VehBrand: "Brand", VehGas: "Fuel", Area: "Area type", Region: "Region" };
+
+function band(value, edges) { for (const [hi, label] of edges) if (value <= hi) return label; }
+
+// Same banding as claims_pricing/features.py
+function ratingFactors(p) {
+  const power = Math.min(Math.max(p.VehPower, 4), 12);
+  return {
+    DriverAge: band(p.DrivAge, BANDS.DriverAge),
+    VehicleAge: band(p.VehAge, BANDS.VehicleAge),
+    BonusMalus: band(p.BonusMalus, BANDS.BonusMalus),
+    VehiclePower: power >= 12 ? "12+" : String(power),
+    VehBrand: p.VehBrand, VehGas: p.VehGas, Area: p.Area, Region: p.Region,
+    LogDensity: Math.log(Math.max(p.Density, 1)),
+  };
+}
+
+// Same scoring as claims_pricing/rating_table.py
+function score(terms, f) {
+  let eta = terms.intercept;
+  for (const [name, levels] of Object.entries(terms.factors)) eta += levels[f[name]] ?? 0;
+  const d = terms.log_density;
+  eta += d.coef * (f.LogDensity - d.mean) / d.scale;
+  return Math.exp(eta);
+}
+
+const eur = v => "€" + Math.round(v).toLocaleString("en-US");
+const pct = (v, base) => { const r = v / base - 1; return (r >= 0 ? "+" : "") + Math.round(r * 100) + "% vs portfolio average"; };
+
+function render(model) {
+  const ids = ["DrivAge", "BonusMalus", "VehAge", "VehPower", "VehGas", "VehBrand", "Region", "Density", "Area"];
+  const p = {};
+  for (const id of ids) {
+    const el = document.getElementById(id);
+    p[id] = el.type === "range" || el.type === "number" ? Number(el.value) : el.value;
+    const out = document.getElementById(id + "V");
+    if (out) out.textContent = el.value;
+  }
+  const f = ratingFactors(p);
+  const freq = score(model.frequency, f), sev = score(model.severity, f), lc = freq * sev;
+  const port = model.portfolio;
+  document.getElementById("freq").textContent = freq.toFixed(3);
+  document.getElementById("freqC").textContent = pct(freq, port.claim_frequency);
+  document.getElementById("sev").textContent = eur(sev);
+  document.getElementById("sevC").textContent = pct(sev, port.avg_claim_amount);
+  document.getElementById("lc").textContent = eur(lc);
+  document.getElementById("lcC").textContent = pct(lc, port.loss_cost);
+
+  const rows = Object.keys(LABELS).map(name => {
+    const ref = model.reference_levels[name];
+    const fr = model.frequency.factors[name], sv = model.severity.factors[name];
+    const mult = Math.exp((fr[f[name]] ?? 0) - fr[ref] + (sv[f[name]] ?? 0) - sv[ref]);
+    return { name, label: LABELS[name], level: f[name], mult };
+  });
+  const fd = model.frequency.log_density, sd = model.severity.log_density;
+  const z = (f.LogDensity - fd.mean) / fd.scale;
+  rows.push({ label: "Population density", level: p.Density.toLocaleString("en-US") + "/km²",
+              mult: Math.exp(fd.coef * z + sd.coef * (f.LogDensity - sd.mean) / sd.scale) });
+  const maxLog = Math.max(Math.log(4), ...rows.map(r => Math.abs(Math.log(r.mult))));
+  document.getElementById("factors").innerHTML = rows.map(r => {
+    const w = Math.abs(Math.log(r.mult)) / maxLog * 50;
+    const up = r.mult >= 1;
+    const style = `${up ? "left" : "right"}:50%;width:${w}%;background:var(${up ? "--up" : "--down"})`;
+    return `<tr><td>${r.label}</td><td>${r.level}</td>
+      <td class="bar"><div class="track"><div class="mid"></div><div class="fill" style="${style}"></div></div></td>
+      <td class="num">×${r.mult.toFixed(2)}</td></tr>`;
+  }).join("");
+}
+
+fetch("model.json").then(r => r.json()).then(model => {
+  for (const [id, list] of Object.entries(model.choices)) {
+    const sel = document.getElementById(id);
+    sel.innerHTML = list.map(v => `<option${v === model.reference_levels[id] ? " selected" : ""}>${v}</option>`).join("");
+  }
+  document.getElementById("form").addEventListener("input", () => render(model));
+  render(model);
+});
+</script>
+</body>
+</html>

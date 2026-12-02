@@ -1,0 +1,76 @@
+{
+  "policies": 677991,
+  "policy_years": 358343.49546298373,
+  "claims": 26405,
+  "train_policies": 542392,
+  "test_policies": 135599,
+  "portfolio_claim_frequency": 0.0736862823919392,
+  "gbm_frequency_trees": 443,
+  "gbm_severity_trees": 10,
+  "frequency": [
+    {
+      "model": "Constant rate",
+      "poisson_deviance": 0.47052921727638497,
+      "deviance_explained": 0.0,
+      "gini": -0.005570412653397749,
+      "predicted_claims": 5299.654664150768,
+      "observed_claims": 5234.0
+    },
+    {
+      "model": "GLM",
+      "poisson_deviance": 0.44844272567964416,
+      "deviance_explained": 0.046939681502854214,
+      "gini": 0.2897435542805815,
+      "predicted_claims": 5305.585379726315,
+      "observed_claims": 5234.0
+    },
+    {
+      "model": "LightGBM",
+      "poisson_deviance": 0.44171241042753745,
+      "deviance_explained": 0.061243395289353075,
+      "gini": 0.32014528044412094,
+      "predicted_claims": 5311.8381614984,
+      "observed_claims": 5234.0
+    }
+  ],
+  "severity": [
+    {
+      "model": "Constant",
+      "gamma_deviance": 1.4198321142404962,
+      "deviance_explained": 0.0,
+      "mean_predicted": 1983.4099263142978,
+      "mean_observed": 1945.1405292319448
+    },
+    {
+      "model": "GLM",
+      "gamma_deviance": 1.4135555254786838,
+      "deviance_explained": 0.004420655582346722,
+      "mean_predicted": 1975.6487563568703,
+      "mean_observed": 1945.1405292319448
+    },
+    {
+      "model": "LightGBM",
+      "gamma_deviance": 1.419763347447337,
+      "deviance_explained": 4.843304533641568e-05,
+      "mean_predicted": 1928.688118083405,
+      "mean_observed": 1945.1405292319448
+    }
+  ],
+  "loss_cost": [
+    {
+      "model": "GLM",
+      "gini": 0.34655409477509835,
+      "predicted_total_cost": 10430644.001675025,
+      "observed_total_cost": 10180865.530000001,
+      "predicted_to_observed": 1.0245341096922458
+    },
+    {
+      "model": "LightGBM",
+      "gini": 0.37086804837849874,
+      "predicted_total_cost": 10238681.728785343,
+      "observed_total_cost": 10180865.530000001,
+      "predicted_to_observed": 1.0056789080078679
+    }
+  ],
+  "runtime_seconds": 19.9
+}
